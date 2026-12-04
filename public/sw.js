@@ -50,6 +50,24 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
+  // וידאו (לולאות הזירה): Safari מבקש טווחי בתים – עונים 206 מתוך המטמון, ואם אין – מהרשת כרגיל
+  const range = req.headers.get('range');
+  if (range && url.pathname.endsWith('.mp4')) {
+    e.respondWith(
+      caches.match(req, { ignoreSearch: true }).then(async (hit) => {
+        if (!hit) return fetch(req);
+        const buf = await hit.arrayBuffer();
+        const m = /bytes=(\d+)-(\d*)/.exec(range);
+        const start = m ? Number(m[1]) : 0;
+        const end = m && m[2] ? Math.min(Number(m[2]), buf.byteLength - 1) : buf.byteLength - 1;
+        return new Response(buf.slice(start, end + 1), {
+          status: 206,
+          headers: { 'Content-Type': 'video/mp4', 'Content-Range': `bytes ${start}-${end}/${buf.byteLength}`, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' },
+        });
+      }),
+    );
+    return;
+  }
   // שאר הנכסים: מטמון תחילה, אחר כך רשת
   e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req)));
 });

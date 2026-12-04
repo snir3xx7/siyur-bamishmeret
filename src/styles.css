@@ -926,3 +926,7 @@ details.chain-more > summary { color: var(--muted); font-weight: 500; }
   .tray { display: grid; grid-template-columns: 1fr 1fr; }
   .tray .finish-btn { grid-column: 1 / -1; }
 }
+/* לולאת וידאו של הזירה מעל התמונה */
+.scene .bg-loop { opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
+.scene .bg-loop.on { opacity: 1; }
+.scene.loop-on .rain { opacity: .35; }

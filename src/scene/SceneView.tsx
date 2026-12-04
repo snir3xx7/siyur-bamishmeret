@@ -4,6 +4,7 @@ import { evalCond } from '../engine/conditions';
 import { lightsOf, moodOf, visibleHotspots } from '../engine/game';
 import type { GameState, LightsMode, Mood, Scenario, SceneDef, ScenePropDef, Shift } from '../engine/types';
 import { Car, Patrol, Person, Prop } from './Figures';
+import { loopFor } from '../config/loops';
 
 const MOOD_TEXT: Record<Mood, [string, string]> = {
   calm: ['נראה רגוע', 'נראית רגועה'],
@@ -64,6 +65,7 @@ export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, sho
   const [imgFailed, setImgFailed] = useState(false);
   const camRef = useRef<HTMLDivElement>(null);
   const [pixiOn, setPixiOn] = useState(false);
+  const [loopOn, setLoopOn] = useState(false);
 
   // איורים שלא נטענו – נופלים לציור הווקטורי
   const [broken, setBroken] = useState<Record<string, boolean>>({});
@@ -71,6 +73,8 @@ export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, sho
   const shift = st.config.shift;
   const scene = sc.scene;
   const lights = lightsOf(sc, st);
+  const saveData = typeof navigator !== 'undefined' && (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  const loop = animate && !saveData ? loopFor(scene.background, bgVariant(scene, shift)) : undefined;
   const ctx = { sc, st };
   const hotspots = visibleHotspots(sc, st);
   const props = (scene.props ?? []).filter((p) => evalCond(ctx, p.when));
@@ -84,7 +88,7 @@ export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, sho
 
   return (
     <div
-      className={`scene ${animate ? 'anim-ok' : ''} ${scene.painted ? 'painted' : ''} light-${shift} ${usePixi && pixiOn ? 'pixi-on' : ''}`}
+      className={`scene ${animate ? 'anim-ok' : ''} ${scene.painted ? 'painted' : ''} light-${shift} ${usePixi && pixiOn ? 'pixi-on' : ''} ${loopOn ? 'loop-on' : ''}`}
       role="group"
       aria-label={`זירת האירוע: ${sc.location.name}`}
     >
@@ -96,7 +100,24 @@ export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, sho
         data-testid="scene-cam"
       >
       {!imgFailed ? (
-        <img className="bg" src={bgUrl(scene.background, shift, scene)} alt="" onError={() => setImgFailed(true)} />
+        <>
+          <img className="bg" src={bgUrl(scene.background, shift, scene)} alt="" onError={() => setImgFailed(true)} />
+          {/* הזירה „חיה”: לולאת וידאו מעל התמונה (נכנסת בהדרגה רק כשהיא כבר מתנגנת) */}
+          {loop && (
+            <video
+              className={`bg bg-loop ${loopOn ? 'on' : ''}`}
+              src={asset(loop)}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="auto"
+              aria-hidden="true"
+              onPlaying={() => setLoopOn(true)}
+              onError={() => setLoopOn(false)}
+            />
+          )}
+        </>
       ) : (
         <div className="bg-fallback" style={{ background: scene.fallbackColor }}>
           <p>

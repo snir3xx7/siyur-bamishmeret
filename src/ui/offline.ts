@@ -1,3 +1,4 @@
+import { loopFor } from '../config/loops';
 import type { Scenario } from '../engine/types';
 import { assetUrl } from './data';
 import { loadRadioIndex } from '../audio/voiceKey';
@@ -15,6 +16,7 @@ const cacheName = (sc: Scenario) => `siyur-scn-${sc.id}-v${sc.version}`;
 export function scenarioAssets(sc: Scenario): string[] {
   const urls = new Set<string>([`scenarios/${sc.id}.json`, 'scenarios/index.json']);
   sc.media.images.forEach((i) => urls.add(i));
+  (['day', 'night'] as const).forEach((v) => { const l = loopFor(sc.scene.background, v); if (l) urls.add(l); });
   sc.media.audio.forEach((a) => urls.add(a));
   Object.values(sc.media.voice).forEach((v) => urls.add(v));
   Object.values(sc.media.voiceLines ?? {}).forEach((v) => urls.add(v));
