@@ -32,7 +32,7 @@ test('תאונה בגשם מקצה לקצה: קשר, זירה, יומן, עדכ�
   await act(page, /דנה/, /בנפרד ולשמוע את גרסתה/);
   // יומן פעולות
   await page.getByRole('tab', { name: 'יומן ותמליל' }).click();
-  await expect(page.getByTestId('log')).toContainText('עדכון 1 למוקד');
+  await expect(page.getByTestId('log')).toContainText('עדכון 1 למשל״ט');
   await expect(page.getByTestId('log').locator('li')).toHaveCount(await page.getByTestId('log').locator('li').count());
   await page.getByRole('tab', { name: 'מה ידוע לי' }).click();
   await expect(page.getByTestId('facts')).toContainText('אומת או נצפה בזירה');
@@ -83,7 +83,7 @@ test('אירוע מתפתח: החמרה באמצע הזירה, בדיקה חוז
   await act(page, /מכשיר הקשר/, /ממשיך לתחקר/);
   await expect(page.getByTestId('event-banner')).toHaveCount(0);
   await sendUpdate(page, [/החמיר – סחרחורת/]);
-  await expect(page.getByTestId('radio-led')).toContainText('הודעת מוקד');
+  await expect(page.getByTestId('radio-led')).toContainText('הודעת משל״ט');
   await expect(page.getByTestId('dialogue')).toContainText('העברתי לצוות הרפואי את ההחמרה');
   await expect(page.getByTestId('dialogue')).not.toContainText('מוקד: מוקד:');
 });

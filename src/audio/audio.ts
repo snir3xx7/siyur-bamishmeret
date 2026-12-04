@@ -26,6 +26,10 @@ class AudioEngine {
   private wantedAmbience: string[] = [];
   private settings: Settings | null = null;
   private speaking = 0;
+  /** מד עוצמה לערוץ הדיבור (הנפשת „מי מדבר עכשיו”) וציר הזמן של הדוברים בזירה */
+  private analyser: AnalyserNode | null = null;
+  private levelBuf: Float32Array | null = null;
+  private timeline: { who: string; start: number; end: number }[] = [];
   private listeners = new Set<Listener>();
   status: AudioStatus = 'idle';
   failed = new Set<string>();
@@ -64,6 +68,12 @@ class AudioEngine {
           g.connect(this.master);
           this.buses[ch] = g;
         }
+        // הדיבור עובר גם דרך מד עוצמה (לא משנה את הצליל)
+        this.analyser = this.ctx.createAnalyser();
+        this.analyser.fftSize = 512;
+        this.analyser.smoothingTimeConstant = 0.5;
+        this.buses.speech!.connect(this.analyser);
+        this.levelBuf = new Float32Array(this.analyser.fftSize);
         const amb = this.ctx.createGain();
         amb.connect(this.duckGain);
         this.buses.ambience = amb;
@@ -274,6 +284,7 @@ class AudioEngine {
   /** קטיעת השידור/הדיבור הנוכחי (פעולה חדשה של השחקן) */
   cutLines() {
     this.lineToken++;
+    this.timeline = [];
     for (const src of this.active) {
       try {
         src.stop();
@@ -309,9 +320,11 @@ class AudioEngine {
       if (token !== this.lineToken) return;
       let t = ctx.currentTime + 0.05;
       let last: AudioBufferSourceNode | null = null;
-      const at = (buf: AudioBuffer | null, ch: Channel, when: number, gain = 1) => {
+      this.timeline = [];
+      const at = (buf: AudioBuffer | null, ch: Channel, when: number, gain = 1, who?: string) => {
         const bus = this.buses[ch];
         if (!buf || !bus) return when;
+        if (who && ch === 'speech') this.timeline.push({ who, start: when, end: when + buf.duration });
         const src = ctx.createBufferSource();
         src.buffer = buf;
         if (gain !== 1) {
@@ -334,7 +347,7 @@ class AudioEngine {
           txStart = t;
           t = at(chirp, 'radio', t) + 0.04;
         }
-        t = at(bufs[i], it.radio ? 'radio' : 'speech', t);
+        t = at(bufs[i], it.radio ? 'radio' : 'speech', t, 1, it.who);
         if (endRadio) {
           // רחש קשר עדין מתחת לשידור כולו, ואז צליל סגירה
           const hiss = this.hissBuffer();
@@ -369,6 +382,22 @@ class AudioEngine {
       this.speaking = Math.max(0, this.speaking - 1);
       if (this.speaking === 0) this.unduck();
     }
+  }
+
+  /** מי מדבר עכשיו בזירה (לפי ציר הזמן של ההשמעה), או null */
+  currentSpeaker(): string | null {
+    if (!this.ctx) return null;
+    const now = this.ctx.currentTime;
+    return this.timeline.find((x) => now >= x.start && now < x.end)?.who ?? null;
+  }
+
+  /** עוצמת הדיבור הרגעית, 0–1 */
+  level(): number {
+    if (!this.analyser || !this.levelBuf) return 0;
+    this.analyser.getFloatTimeDomainData(this.levelBuf);
+    let sum = 0;
+    for (let i = 0; i < this.levelBuf.length; i++) sum += this.levelBuf[i] * this.levelBuf[i];
+    return Math.min(1, Math.sqrt(sum / this.levelBuf.length) * 5);
   }
 
   /** שידור רקע (ניידות אחרות): רק אם אין דיבור או שידור באוויר, ושקט יותר משידור אליך */

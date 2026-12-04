@@ -67,7 +67,7 @@ export function IntroVideo() {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && finish();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [show]);
 
   // נגיעה ראשונה במסך (לא בכפתורים) מפעילה את הקול שנחסם

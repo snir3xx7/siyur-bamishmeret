@@ -137,7 +137,7 @@ export function withProcedure(sc: Scenario): Scenario {
   } else {
     hotspots = [
       ...sc.hotspots,
-      { id: 'h-radio', label: 'מכשיר הקשר', kind: 'radio', x: 8, y: 14, description: 'מכשיר הקשר האישי. לשליחת עדכון השתמש בכפתור „עדכון למשל״ט”.', choices: radioChoices },
+      { id: 'h-radio', label: 'מכשיר הקשר', kind: 'radio', x: 8, y: 14, description: 'מכשיר הקשר האישי. לשליחת עדכון – הכפתור „עדכון למשל״ט” בתחתית המסך.', choices: radioChoices },
     ];
   }
 

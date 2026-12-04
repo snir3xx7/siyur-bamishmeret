@@ -18,6 +18,7 @@ import { procedureReport } from '../engine/procedure';
 import { RadioChain, RadioCtx, useRadio } from '../ui/radio';
 import { RadioGuide } from '../ui/RadioGuide';
 import { FirstSceneGuide, FullscreenButton, RotateHint } from '../ui/DeviceHints';
+import { SpeakerCard } from '../ui/SpeakerCard';
 import { custodyStatus } from '../engine/custody';
 import { pressureStatus } from '../engine/pressure';
 import { LocateMap } from '../ui/LocateMap';
@@ -658,7 +659,11 @@ export function Play() {
                 </span>
                 <span>📍 {sc.location.name}</span>
               </header>
-              <RadioChain p={radio} incident={sc.dispatch.incident} />
+              {/* שרשרת הקשר (מי מעביר למי) – מקופלת, כדי שהמסך הראשון יציג רק את ההודעה ומה עושים */}
+              <details className="chain-more">
+                <summary>📡 מי בקשר – איך האירוע הגיע אליך</summary>
+                <RadioChain p={radio} incident={sc.dispatch.incident} />
+              </details>
               {st.flags.located && sc.media.locateMap && <LocateMap {...sc.media.locateMap} />}
               <div aria-live="polite" ref={dialogRef}>
                 {radio.real && (
@@ -711,29 +716,27 @@ export function Play() {
                   ));
                 return (
                   <>
-                    {ack.length > 0 ? (
-                      <>
-                        <h3 style={{ fontSize: '1em' }}>📻 1. אישור קבלה בקשר</h3>
+                    <div className={`step ${ack.length === 0 ? 'done' : 'now'}`}>
+                      <h3><span className="step-n">1</span> מאשרים קבלה בקשר</h3>
+                      {ack.length > 0 ? (
                         <div className="stack" style={{ marginTop: 0 }}>{btns(ack)}</div>
-                      </>
-                    ) : (
-                      st.flags.rpAck && <p className="small muted" data-testid="acked">✓ הקבלה אושרה בקשר.</p>
-                    )}
-                    {route.length > 0 && (
-                      <>
-                        <h3 style={{ fontSize: '1em' }}>🧭 מסלול</h3>
-                        <div className="stack" style={{ marginTop: 0 }}>{btns(route)}</div>
-                      </>
-                    )}
-                    <h3 style={{ fontSize: '1em' }}>❓ שאלות למשל״ט</h3>
-                    <div className="stack" style={{ marginTop: 0 }}>
-                      {btns(ask)}
-                      {ask.length === 0 && <p className="small muted">אין שאלות נוספות למשל״ט.</p>}
+                      ) : (
+                        st.flags.rpAck && <p className="small muted" data-testid="acked">✓ הקבלה אושרה בקשר.</p>
+                      )}
                     </div>
+                    <div className={`step ${ack.length === 0 ? 'now' : ''}`}>
+                      <h3><span className="step-n">2</span> משלימים פרטים <small className="muted">(לא חובה)</small></h3>
+                      {route.length > 0 && <div className="stack" style={{ marginTop: 0 }}>{btns(route)}</div>}
+                      <div className="stack" style={{ marginTop: route.length ? 8 : 0 }}>
+                        {btns(ask)}
+                        {ask.length === 0 && <p className="small muted">אין שאלות נוספות למשל״ט.</p>}
+                      </div>
+                    </div>
+                    <h3 className="step-go"><span className="step-n">3</span> יוצאים לזירה</h3>
                   </>
                 );
               })()}
-              <button type="button" className="btn primary" style={{ marginTop: 12 }} onClick={() => { audio.unlock(); dispatch({ type: 'GO', turn: st.turn }); }} data-testid="go">
+              <button type="button" className={`btn ${st.flags.rpAck ? 'primary go-ready' : ''}`} style={{ marginTop: 6 }} onClick={() => { audio.unlock(); dispatch({ type: 'GO', turn: st.turn }); }} data-testid="go">
                 🚓 {sc.dispatch.goLabel.replace(/^אישור קבלה ו/, '')}
               </button>
               {!st.flags.rpAck && <p className="small muted">טרם אישרת קבלה בקשר – בשטח מאשרים לפני שיוצאים.</p>}
@@ -755,6 +758,8 @@ export function Play() {
                 </div>
               )}
               <section className="dialog-box" aria-live="polite" aria-label="מה קרה עכשיו" data-testid="dialogue">
+                <SpeakerCard sc={sc} st={st} />
+                <div className="turn-lines" key={st.turn}>
                 {(() => {
                   // אירוע מתפתח: מפרידים בין התגובה לבחירה לבין מה שקרה מעצמו בזירה
                   const evEntry = st.lastEvent ? st.log[st.log.length - 1] : undefined;
@@ -777,6 +782,7 @@ export function Play() {
                     ⚑ {c}
                   </p>
                 ))}
+                </div>
               </section>
               {hint && <p className="point challenge small">💡 {hint}</p>}
             </>
@@ -799,6 +805,11 @@ export function Play() {
                 <button role="tab" aria-selected={tab === 'notes'} onClick={() => setTab('notes')} data-testid="tab-notes">
                   📒 פנקס
                 </button>
+                {stage === 'scene' && learning && (
+                  <button type="button" className="tab-extra" onClick={() => setGuide(true)}>
+                    📻 נוהל
+                  </button>
+                )}
               </div>
               <div role="tabpanel" style={{ paddingTop: 10 }}>
                 {st.flags.located && sc.media.locateMap && tab !== 'info' && <LocateMap {...sc.media.locateMap} />}
@@ -858,7 +869,7 @@ export function Play() {
           {stage === 'scene' && st.cam?.on && <CamLed since={camSince} />}
           {stage === 'scene' && (
             <div className="tray" role="toolbar" aria-label="פעולות עיקריות" ref={trayRef}>
-              <button type="button" className="btn" onClick={() => { setSummon(false); setComposer(true); }} data-testid="open-composer">
+              <button type="button" className="btn tray-main" onClick={() => { setSummon(false); setComposer(true); }} data-testid="open-composer">
                 📻 עדכון למשל״ט
               </button>
               <button type="button" className="btn" onClick={() => { setSummon(true); setComposer(true); }} data-testid="open-summon">
@@ -873,21 +884,16 @@ export function Play() {
               >
                 {st.cam?.on ? '⏹ סיום צילום' : '🎥 מצלמת גוף'}
               </button>
-              <button type="button" className="btn" onClick={() => setTab('info')}>
-                ℹ מה ידוע
-              </button>
-              <button type="button" className="btn" onClick={() => setTab('log')}>
-                📄 יומן
-              </button>
-              <button type="button" className="btn" onClick={() => setGuide(true)}>
-                📻 נוהל
-              </button>
-              {learning && (
-                <button type="button" className="btn" onClick={() => setHint((h => (h && settings.officerVoice === 'f' ? feminizeFeedback(h) : h))(currentHint(sc, st) ?? null))}>
+              {learning ? (
+                <button type="button" className="btn" onClick={() => setHint((h => (h && settings.officerVoice === 'f' ? feminizeFeedback(h) : h))(currentHint(sc, st) ?? null))} data-testid="tray-hint">
                   💡 רמז
                 </button>
+              ) : (
+                <button type="button" className="btn" onClick={() => setGuide(true)}>
+                  📻 נוהל קשר
+                </button>
               )}
-              <button type="button" className="btn" onClick={() => setFinishing(true)} data-testid="finish">
+              <button type="button" className="btn finish-btn" onClick={() => setFinishing(true)} data-testid="finish">
                 ✓ {sc.finish.label}
               </button>
             </div>

@@ -845,3 +845,84 @@ body.projector .no-projector { display: none !important; }
 @media (orientation: portrait) {
   .intro.film .intro-title { padding-top: 22vh; }
 }
+
+/* ===== פישוט ממשק (12/2026): פעולה אחת ברורה בכל מסך ===== */
+.nav-menu { position: relative; }
+.nav-menu > summary { list-style: none; cursor: pointer; }
+.nav-menu > summary::-webkit-details-marker { display: none; }
+.nav-pop { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 50; min-width: 220px; display: flex; flex-direction: column; padding: 6px;
+  background: #0d141d; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 18px 40px #000a; }
+.nav-pop a, .nav-pop button { all: unset; display: block; padding: 12px 14px; border-radius: 8px; color: var(--text); cursor: pointer; font-size: 1rem; }
+.nav-pop a:hover, .nav-pop button:hover, .nav-pop a:focus-visible, .nav-pop button:focus-visible { background: #ffffff12; outline: 2px solid var(--accent); outline-offset: -2px; }
+.home-cta { display: flex; flex-direction: column; gap: 10px; align-items: stretch; max-width: 420px; margin-top: 14px; }
+.home-cta .btn.big { font-size: 1.25rem; padding: 16px 22px; justify-content: center; }
+.home-links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: .95rem; }
+.home-links a { color: #e8edf5; text-underline-offset: 3px; }
+.home-links span { color: var(--muted); }
+
+.sc-summary { font-size: 1.08rem; }
+.start-btn { font-size: 1.2rem; padding: 14px 20px; justify-content: center; }
+.start-sum { margin-top: -4px; }
+details.more > summary, details.adv > summary, details.chain-more > summary { cursor: pointer; font-weight: 600; padding: 6px 0; min-height: 32px; }
+details.adv { padding-block: 10px; }
+details.adv[open] > summary { margin-bottom: 8px; }
+details.chain-more { margin: 4px 0 8px; font-size: .92em; }
+details.chain-more > summary { color: var(--muted); font-weight: 500; }
+
+/* שלב הקריאה: צעדים ממוספרים */
+.step { border-inline-start: 3px solid var(--line); padding-inline-start: 10px; margin: 10px 0; }
+.step h3 { font-size: 1em; display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+.step.now { border-color: var(--accent); }
+.step.done { border-color: #4caf7d; opacity: .85; }
+.step-n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #ffffff14; font-size: .85em; font-weight: 700; flex: none; }
+.step.now .step-n { background: var(--accent); color: #111; }
+.step.done .step-n { background: #4caf7d; color: #062; }
+.step-go { font-size: 1em; display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; }
+@media (prefers-reduced-motion: no-preference) { .btn.go-ready { animation: ctaPulse 1.8s ease-out infinite; } }
+
+/* „מי מדבר עכשיו”: תקריב עם תנועה לפי עוצמת הקול */
+.speaker-card { --lvl: 0; display: flex; align-items: center; gap: 10px; margin: -2px 0 8px; }
+.sc-face { position: relative; width: 58px; height: 58px; flex: none; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 35%, #2a3646, #0c121a);
+  border: 2px solid #ffffff22; transform: translateY(calc(var(--lvl) * -2px)) rotate(calc(var(--lvl) * 2deg)) scale(calc(1 + var(--lvl) * .05)); transition: border-color .2s; }
+.sc-face img { position: absolute; left: 50%; top: 2%; width: 260%; transform: translateX(-50%); max-width: none; }
+.speaker-card.live .sc-face { border-color: var(--accent); box-shadow: 0 0 0 calc(var(--lvl) * 6px) #ffd98a33, 0 0 18px #ffd98a33; }
+.speaker-card[data-mood='upset'] .sc-face { border-color: #ff6b6b; }
+.sc-meta { display: flex; flex-direction: column; line-height: 1.25; }
+.sc-meta small { color: var(--muted); }
+.sc-wave { display: flex; align-items: center; gap: 3px; height: 26px; margin-inline-start: auto; opacity: .35; transition: opacity .2s; }
+.speaker-card.live .sc-wave { opacity: 1; }
+.sc-wave i { width: 4px; border-radius: 2px; background: var(--accent); height: calc(4px + var(--lvl) * var(--k) * 22px); }
+
+/* שורות התגובה נכנסות אחת אחרי השנייה – כמו שיחה */
+@media (prefers-reduced-motion: no-preference) {
+  .turn-lines > p, .turn-lines > .line { animation: lineIn .45s ease-out both; }
+  .turn-lines > :nth-child(2) { animation-delay: .35s; }
+  .turn-lines > :nth-child(3) { animation-delay: .7s; }
+  .turn-lines > :nth-child(4) { animation-delay: 1.05s; }
+  .turn-lines > :nth-child(n+5) { animation-delay: 1.4s; }
+  /* מצלמת גוף: תנודה עדינה של מצלמה ביד/על החזה */
+  .scene.anim-ok .cam { animation: handheld 9s ease-in-out infinite; }
+}
+@keyframes lineIn { from { opacity: 0; transform: translateY(6px); } }
+@keyframes handheld {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  20% { translate: -0.35% 0.25%; rotate: -0.15deg; }
+  45% { translate: 0.3% -0.2%; rotate: 0.12deg; }
+  70% { translate: -0.2% -0.3%; rotate: -0.08deg; }
+}
+
+/* סרגל פעולות בזירה: 4 כפתורים + סיום */
+.tray .finish-btn { flex-basis: 100%; }
+.tray .tray-main { font-weight: 700; }
+.tabs .tab-extra { appearance: none; background: none; border: 0; color: var(--muted); font: inherit; padding: 8px 10px; min-height: 44px; cursor: pointer; margin-inline-start: auto; }
+.scene.anim-ok .cam { scale: 1.012; }
+.topnav { flex-wrap: nowrap; }
+.topnav .brand { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topnav .btn { white-space: nowrap; }
+.start-btn { width: 100%; }
+.tabs { overflow-x: auto; scrollbar-width: none; }
+.tabs button, .tabs .tab-extra { white-space: nowrap; flex: none; padding-inline: 10px; }
+@media (max-width: 899px) {
+  .tray { display: grid; grid-template-columns: 1fr 1fr; }
+  .tray .finish-btn { grid-column: 1 / -1; }
+}

@@ -83,28 +83,23 @@ export function Home() {
             </span>
             <em>החלפה</em>
           </a>
-          <p className="cine-lead">מקבלים משימה מהמשל״ט, אוספים מידע, מגיעים לזירה, משוחחים עם המעורבים, מעדכנים את המשל״ט – ומסיימים בתחקיר ובטיוטת דוח פעולה.</p>
-          <div className="btn-row">
+          <p className="cine-lead">מקבלים קריאה בקשר, מגיעים לזירה, מחליטים – ומקבלים משוב.</p>
+          {/* פעולה אחת ברורה; כל השאר – קישורים קטנים */}
+          <div className="home-cta">
             <a className="btn primary big" href="#/catalog">
               ▶ יציאה לסיור
             </a>
-            <a className="btn glass" href="#/help" data-testid="home-help">
-              ❓ איך משחקים?
-            </a>
-            <a className="btn glass" href="#/shift" data-testid="home-shift">
-              🚓 משמרת מלאה
-            </a>
             {saved && (
               <button type="button" className="btn glass" onClick={resume}>
-                ↺ המשך תרגול: {saved.title}
+                ↺ להמשיך מאיפה שעצרתי: {saved.title}
               </button>
             )}
           </div>
-          <ul className="cine-stats" aria-label="במשחק">
-            <li><b>{count ?? '…'}</b> תרחישים</li>
-            <li><b>3</b> משמרות</li>
-            <li><b>100</b> נקודות בתחקיר</li>
-          </ul>
+          <p className="home-links">
+            <a href="#/help" data-testid="home-help">❓ איך משחקים</a>
+            <span aria-hidden="true">·</span>
+            <a href="#/shift" data-testid="home-shift">🚓 משמרת מלאה ({count ?? '…'} תרחישים)</a>
+          </p>
         </div>
         <div className="cine-ticker" aria-hidden="true">
           <div className="ticker-track">
@@ -112,16 +107,7 @@ export function Home() {
           </div>
         </div>
       </section>
-      <div className="grid2">
-        <div className="card">
-          <h2>איך זה עובד</h2>
-          <ul>
-            <li>בוחרים תרחיש, משמרת, רמת קושי ומצב (למידה או תרגול עצמאי).</li>
-            <li>כל נקודת עניין בתמונה מופיעה גם ברשימת הפעולות – אפשר לשחק במגע, בעכבר או במקלדת.</li>
-            <li>אין ציון מהירות: מותר לעצור, לשאול שוב ולתקן עדכון.</li>
-            <li>בסיום: ציון מתוך 100 לפי תחומים, נקודות לשימור ולשיפור, ציר החלטות וטיוטת דוח.</li>
-          </ul>
-        </div>
+      <div>
         <div className="card">
           <h2>שתפו לתרגול</h2>
           <p>מכירים מישהו שיכול להתאמן? שלחו לו קישור למשחק. ההתקדמות וההיסטוריה נשמרות רק במכשיר של כל משתמש.</p>

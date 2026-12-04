@@ -14,7 +14,12 @@ export function parseHash(hash: string): Route {
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => parseHash(location.hash));
   useEffect(() => {
-    const on = () => setRoute(parseHash(location.hash));
+    const on = () => {
+      const prev = parseHash(location.hash);
+      setRoute(prev);
+      // מסך חדש מתחיל מלמעלה (אחרת הדפדפן שומר את הגלילה של המסך הקודם, ובטלפון „מדלגים” על הודעת המשל״ט)
+      window.scrollTo(0, 0);
+    };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);

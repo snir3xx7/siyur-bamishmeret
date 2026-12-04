@@ -31,7 +31,7 @@ export function bgUrl(base: string, shift: Shift, scene: Pick<SceneDef, 'bgByShi
 const asset = (p: string) => `${import.meta.env.BASE_URL}${p}`;
 
 /** מצב שיש לו איור: hurt→tense→calm */
-function spriteMood(mood: Mood, have?: Mood[]): Mood {
+export function spriteMood(mood: Mood, have?: Mood[]): Mood {
   if (!have || have.includes(mood)) return mood;
   const order: Mood[] = mood === 'hurt' ? ['tense', 'upset', 'calm'] : mood === 'upset' ? ['tense', 'calm'] : ['calm', 'tense'];
   return order.find((m) => have.includes(m)) ?? have[0];

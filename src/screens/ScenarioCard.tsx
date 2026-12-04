@@ -67,9 +67,9 @@ export function ScenarioCard({ id, query }: { id: string; query: URLSearchParams
           הקישור נוצר לגרסה <bdi>{linkVersion}</bdi> של התרחיש, והגרסה הזמינה כעת היא <bdi>{sc.version}</bdi>. ייתכנו הבדלים בתוכן.
         </p>
       )}
-      <div className="grid2">
+      <div className="stack">
         <div className="card stack">
-          <p>{sc.summary}</p>
+          <p className="sc-summary">{sc.summary}</p>
           <div className="meta">
             <span className="chip">⏱ כ־<bdi>{sc.estimatedMinutes}</bdi> דקות</span>
             <span className="chip">רמת קושי בסיסית: {sc.difficultyLabel}</span>
@@ -78,6 +78,14 @@ export function ScenarioCard({ id, query }: { id: string; query: URLSearchParams
           <p className="small muted">
             מיקום בדוי: {sc.location.name}, {sc.location.area}
           </p>
+          <button type="button" className="btn primary big start-btn" onClick={start} data-testid="start">
+            ▶ התחלת התרחיש
+          </button>
+          <p className="small muted start-sum">
+            {shiftLabel(shift)} · קושי {DIFF.find((d) => d[0] === difficulty)![1]} · {mode === 'learning' ? 'למידה עם רמזים' : 'תרגול עצמאי'} – לשינוי: „הגדרות תרגול” למטה
+          </p>
+          <details className="more">
+            <summary>🎯 מה מתרגלים בתרחיש</summary>
           <h2>מטרות התרגול</h2>
           <ul>
             {sc.objectives.map((o) => (
@@ -92,8 +100,10 @@ export function ScenarioCard({ id, query }: { id: string; query: URLSearchParams
               </span>
             ))}
           </div>
+          </details>
         </div>
-        <div className="card stack">
+        <details className="card stack adv" open={!!linkSeed}>
+          <summary>⚙ הגדרות תרגול – משמרת, קושי, מצב, תחנה והורדה</summary>
           <fieldset>
             <legend>משמרת</legend>
             <div className="radio-row" role="radiogroup">
@@ -192,9 +202,8 @@ export function ScenarioCard({ id, query }: { id: string; query: URLSearchParams
               </button>
             )}
           </div>
-          <button type="button" className="btn primary" onClick={start} data-testid="start">
-            ▶ התחלת התרחיש
-          </button>
+        </details>
+        <div className="btn-row">
           <a className="btn" href={`#/review/${sc.id}`} data-testid="review-link">
             🔎 מצא את הטעויות – צפייה בטיפול של צוות אחר
           </a>

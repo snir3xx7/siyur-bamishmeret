@@ -73,7 +73,6 @@ for (const e of idx) {
         st = reduce(sc, st, { type: 'GO', turn: st.turn });
         st = reduce(sc, st, { type: 'ARRIVE', turn: st.turn, skipped: false });
         lines('הגעה');
-        let stuck = 0;
         for (let i = 0; i < 40; i++) {
           const hs = visibleHotspots(sc, st);
           hs.forEach((h) => T(`נקודה ${h.id}`, h.label));
@@ -88,7 +87,7 @@ for (const e of idx) {
             if (next !== st) { st = next; lines('עדכון'); }
             continue;
           }
-          if (!opts.length) { stuck++; break; }
+          if (!opts.length) break;
           const c = opts[Math.floor(rnd() * opts.length)];
           const next = reduce(sc, st, { type: 'CHOOSE', choiceId: c.id, turn: st.turn });
           if (next === st) { add(sc.id, 'בחירה זמינה שלא מתבצעת', c.id); break; }
@@ -116,7 +115,6 @@ for (const e of idx) {
         factQuiz(sc, st).forEach((f) => T('הדוח שלך', f.text));
         powerQuiz(sc, st);
         buildResult(sc, st, 'בדיקה');
-        if (stuck && st.endingId && sc.endings.find((x) => x.id === st.endingId)?.kind === 'good' && false) add(sc.id, 'x', '');
       } catch (err) {
         add(sc.id, 'חריגה', `${(err as Error).message} :: ${(err as Error).stack?.split('\n')[1]?.trim()}`);
       }

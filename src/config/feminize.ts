@@ -9,7 +9,7 @@ export function feminize(text: string): string {
 }
 
 import addr from './address-f.json';
-const PAIRS = (addr as { pairs: [string, string][] }).pairs;
+const PAIRS = (addr as unknown as { pairs: [string, string][] }).pairs;
 
 /** פנייה אל השוטרת: שורות של המשל״ט, 401, 11 והדמויות בלשון נקבה (ביטויים שלמים בלבד) */
 export function addressF(text: string): string {
