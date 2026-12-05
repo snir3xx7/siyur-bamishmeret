@@ -403,6 +403,8 @@ export function Play() {
     const vl = sc.media.voiceLines ?? {};
     const opening = sc.dispatch.lines.map((l) => vl[voiceKey(l.speaker, l.text)]).filter(Boolean) as string[];
     audio.preload([...sc.media.audio.map(strip), 'radio-chirp', 'radio-end', ...opening.map(strip)]);
+    // כל דמות נשמעת מהמקום שבו היא עומדת בזירה
+    audio.setStage(Object.fromEntries(sc.characters.map((c) => [c.id, { x: c.x, y: c.y }])));
     return () => {
       audio.stopAll();
       audio.releaseVoice();

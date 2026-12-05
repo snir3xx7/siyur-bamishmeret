@@ -1,4 +1,5 @@
 import type { Settings } from '../storage/settings';
+import LOUDNESS from '../config/loudness.json';
 
 /**
  * מנוע שמע עם ארבעה ערוצים: דיבור, קשר, סביבה ואפקטים.
@@ -11,10 +12,25 @@ export type AudioStatus = 'idle' | 'running' | 'blocked' | 'unsupported';
 
 type Listener = () => void;
 
-/** עוצמת הרקע בזמן דיבור/קשר */
-const DUCK = 0.12;
-/** קבצי הסביבה מוקלטים חזק יחסית לקולות – כיול קבוע לערוץ הסביבה */
-const AMB_TRIM = 0.6;
+/** עוצמת הרקע בזמן דיבור/קשר: ירידה מורגשת (כ־10 דציבל) בלי „לכבות” את הזירה */
+const DUCK = 0.3;
+/** כיול קבוע לערוץ הסביבה (אחרי איזון כל קובץ לעוצמת יעד) */
+const AMB_TRIM = 0.8;
+/** עוצמת יעד לכל קובץ רקע/אפקט (LUFS). הקולות מוקלטים סביב ‎-18 */
+const TARGET_LUFS = -16;
+/** טבלת העוצמות נוצרת ע״י scripts/audio/measure-loudness.sh */
+export function trimFor(name: string): number {
+  const i = (LOUDNESS as Record<string, number>)[name];
+  if (typeof i !== 'number') return 1;
+  return Math.min(2.5, Math.pow(10, (TARGET_LUFS - i) / 20));
+}
+/** מיקום דובר בזירה (באחוזים) → כיוון ומרחק: שמאל/ימין, ורחוק = מעט שקט יותר */
+export function spatialFor(pos: { x: number; y: number } | undefined): { pan: number; gain: number } {
+  if (!pos) return { pan: 0, gain: 1 };
+  const pan = Math.max(-0.6, Math.min(0.6, ((pos.x - 50) / 50) * 0.6));
+  const gain = 0.78 + 0.22 * Math.max(0, Math.min(1, pos.y / 100));
+  return { pan: Math.round(pan * 100) / 100, gain: Math.round(gain * 100) / 100 };
+}
 
 class AudioEngine {
   private ctx: AudioContext | null = null;
@@ -31,6 +47,9 @@ class AudioEngine {
   private levelBuf: Float32Array | null = null;
   private timeline: { who: string; start: number; end: number }[] = [];
   private listeners = new Set<Listener>();
+  /** מיקומי הדמויות בזירה הנוכחית (לקול מכיוון הדמות) */
+  private stage = new Map<string, { x: number; y: number }>();
+  private loopIdx = 0;
   status: AudioStatus = 'idle';
   failed = new Set<string>();
   hebrewVoice: SpeechSynthesisVoice | null = null;
@@ -60,7 +79,14 @@ class AudioEngine {
         }
         this.ctx = new Ctor();
         this.master = this.ctx.createGain();
-        this.master.connect(this.ctx.destination);
+        // מגביל בסוף השרשרת: מונע עיוות כשכמה צלילים חזקים חופפים (שיא מתחת ל־‎-1 דציבל)
+        const limiter = this.ctx.createDynamicsCompressor();
+        limiter.threshold.value = -3;
+        limiter.knee.value = 0;
+        limiter.ratio.value = 20;
+        limiter.attack.value = 0.003;
+        limiter.release.value = 0.25;
+        this.master.connect(limiter).connect(this.ctx.destination);
         this.duckGain = this.ctx.createGain();
         this.duckGain.connect(this.master);
         for (const ch of ['speech', 'radio', 'sfx'] as Channel[]) {
@@ -161,6 +187,28 @@ class AudioEngine {
     return p;
   }
 
+  /** מיקומי הדוברים בזירה (מזהה דמות → x,y באחוזים). דמות שאינה ברשימה נשמעת מהמרכז */
+  setStage(pos: Record<string, { x: number; y: number }>) {
+    this.stage = new Map(Object.entries(pos));
+  }
+
+  /** חיבור מקור לערוץ דרך כיוון (אם הדפדפן תומך) */
+  private route(src: AudioNode, bus: AudioNode, pan: number, gain: number) {
+    if (!this.ctx) return;
+    let node: AudioNode = src;
+    if (gain !== 1) {
+      const g = this.ctx.createGain();
+      g.gain.value = gain;
+      node = node.connect(g);
+    }
+    if (pan && typeof this.ctx.createStereoPanner === 'function') {
+      const p = this.ctx.createStereoPanner();
+      p.pan.value = pan;
+      node = node.connect(p);
+    }
+    node.connect(bus);
+  }
+
   /** טעינה מוקדמת של צלילי תרחיש (בפתיחתו בלבד) */
   preload(names: string[]) {
     names.forEach((n) => void this.load(n));
@@ -201,9 +249,30 @@ class AudioEngine {
         src.loopStart = Math.min(0.06, buf.duration / 4);
         src.loopEnd = Math.max(src.loopStart + 0.1, buf.duration - 0.06);
         gain.gain.value = 0;
-        src.connect(gain).connect(this.buses.ambience);
+        // שתי שכבות רקע נפרסות לצדדים, עם „נדידה” איטית – תחושת מרחב במקום צליל שטוח באמצע
+        const side = this.loopIdx++ % 2 ? 1 : -1;
+        let out: AudioNode = src.connect(gain);
+        if (typeof ctx.createStereoPanner === 'function') {
+          const p = ctx.createStereoPanner();
+          p.pan.value = 0.25 * side;
+          const lfo = ctx.createOscillator();
+          const depth = ctx.createGain();
+          lfo.frequency.value = 0.03 + Math.random() * 0.03;
+          depth.gain.value = 0.15;
+          lfo.connect(depth).connect(p.pan);
+          lfo.start();
+          src.addEventListener('ended', () => {
+            try {
+              lfo.stop();
+            } catch {
+              /* כבר נעצר */
+            }
+          });
+          out = out.connect(p);
+        }
+        out.connect(this.buses.ambience);
         src.start(0, src.loopStart);
-        gain.gain.setTargetAtTime(1, ctx.currentTime, 0.6);
+        gain.gain.setTargetAtTime(trimFor(n), ctx.currentTime, 0.6);
       });
     }
   }
@@ -226,7 +295,10 @@ class AudioEngine {
           if (!buf || !bus) return resolve();
           const src = ctx.createBufferSource();
           src.buffer = buf;
-          src.connect(bus);
+          // אפקטים חוזרים (לחיצה, דפיקה): גיוון קטן בגובה ובעוצמה כדי שלא יישמעו מכניים
+          const vary = channel === 'sfx' && name !== 'sample';
+          if (vary) src.playbackRate.value = 0.96 + Math.random() * 0.08;
+          this.route(src, bus, 0, trimFor(name) * (vary ? 0.88 + Math.random() * 0.12 : 1));
           src.onended = () => resolve();
           src.start();
         }),
@@ -327,11 +399,9 @@ class AudioEngine {
         if (who && ch === 'speech') this.timeline.push({ who, start: when, end: when + buf.duration });
         const src = ctx.createBufferSource();
         src.buffer = buf;
-        if (gain !== 1) {
-          const g = ctx.createGain();
-          g.gain.value = gain;
-          src.connect(g).connect(bus);
-        } else src.connect(bus);
+        // דיבור בזירה נשמע מכיוון הדמות; קשר, השוטר עצמו והמצלמה – מהמרכז
+        const sp = ch === 'speech' && who ? spatialFor(this.stage.get(who)) : { pan: 0, gain: 1 };
+        this.route(src, bus, sp.pan, gain * sp.gain);
         src.start(when);
         this.active.add(src);
         src.onended = () => this.active.delete(src);
