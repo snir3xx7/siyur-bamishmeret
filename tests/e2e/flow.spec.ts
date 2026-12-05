@@ -201,7 +201,8 @@ test('הנפשת דמויות (PixiJS): השכבה רצה, הדמויות מצו
   const layer = page.getByTestId('pixi-layer');
   await expect(layer.locator('canvas')).toHaveCount(1);
   await expect(page.locator('.scene.pixi-on')).toHaveCount(1);
-  await expect.poll(async () => Number(await layer.getAttribute('data-frames'))).toBeGreaterThan(30);
+  // בשרת הבדיקות הציור נעשה בתוכנה (בלי כרטיס גרפי) ולכן איטי – נותנים יותר זמן
+  await expect.poll(async () => Number(await layer.getAttribute('data-frames')), { timeout: 20000 }).toBeGreaterThan(30);
   await expect(page.locator('.scene.pixi-on .actor.has-sprite .sprite').first()).toHaveCSS('opacity', '0');
 });
 
