@@ -251,8 +251,10 @@ test('מצלמת גוף: הפעלה מציגה נורית הקלטה, כיבוי
   await startScenario(page, 'domestic-call', 4, { mode: 'practice' });
   await toScene(page);
   await page.getByTestId('cam-toggle').click();
-  await expect(page.getByTestId('cam-led')).toBeVisible();
+  // מחשב: נורית בצד המסך; טלפון: חיווי קטן בפינת הזירה
+  await expect(page.getByTestId('cam-led').or(page.getByTestId('scene-rec')).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByTestId('cam-toggle')).toHaveAttribute('aria-pressed', 'true');
   await page.getByTestId('cam-toggle').click();
   await expect(page.getByTestId('cam-led')).toHaveCount(0);
+  await expect(page.getByTestId('scene-rec')).toHaveCount(0);
 });

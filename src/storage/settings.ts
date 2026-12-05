@@ -13,6 +13,8 @@ export interface Settings {
   reduceMotion: 'system' | 'on' | 'off';
   textSize: 'normal' | 'large';
   showHotspotLabels: boolean;
+  /** בלי רמז אוטומטי כשמתעכבים בזירה */
+  noNudges?: boolean;
   /** תחנה ואות קריאה (ברירת מחדל: שמות בדויים) */
   station: RadioSettings;
   /** הקול של השוטר בזירה (השחקן): גבר או אישה */

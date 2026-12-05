@@ -18,6 +18,7 @@ import { procedureReport } from '../engine/procedure';
 import { RadioChain, RadioCtx, useRadio } from '../ui/radio';
 import { RadioGuide } from '../ui/RadioGuide';
 import { FirstSceneGuide, FullscreenButton, RotateHint } from '../ui/DeviceHints';
+import { nextNudge, type Nudge } from '../engine/nudge';
 import { SpeakerCard } from '../ui/SpeakerCard';
 import { custodyStatus } from '../engine/custody';
 import { pressureStatus } from '../engine/pressure';
@@ -525,6 +526,47 @@ export function Play() {
   const dialogRef = useRef<HTMLDivElement>(null);
   const hotspots = useMemo(() => (sc && st ? visibleHotspots(sc, st) : []), [sc, st]);
 
+  // התמהמהות בזירה → רמז עדין („מה לגבי הרכבים?”). רמה 2 – הרמז המלא של התרחיש
+  const [nudge, setNudge] = useState<Nudge | null>(null);
+  const nudgeLevel = useRef<1 | 2>(1);
+  const live = useRef({ sc, st });
+  live.current = { sc, st };
+  const turnNow = st?.turn;
+  useEffect(() => {
+    nudgeLevel.current = 1;
+    setNudge(null);
+  }, [turnNow]);
+  const idleOk = stage === 'scene' && running && !composer && !summon && !finishing && !settings.noNudges;
+  useEffect(() => {
+    if (!idleOk) return;
+    let id = 0;
+    const arm = (ms: number) => {
+      id = window.setTimeout(() => {
+        // לא קוטעים דמות שמדברת
+        if (audio.currentSpeaker()) return arm(4000);
+        const { sc: s0, st: t0 } = live.current;
+        if (!s0 || !t0) return;
+        const n = nextNudge(s0, t0, nudgeLevel.current);
+        if (n) {
+          setNudge(n);
+          void audio.play('ui-click');
+        }
+        nudgeLevel.current = 2;
+        arm(mode === 'learning' ? 35000 : 60000);
+      }, ms);
+    };
+    arm(mode === 'learning' ? 20000 : 40000);
+    const reset = () => {
+      window.clearTimeout(id);
+      arm(mode === 'learning' ? 20000 : 40000);
+    };
+    window.addEventListener('pointerdown', reset);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener('pointerdown', reset);
+    };
+  }, [idleOk, mode, turnNow, selected]);
+
   // תעבורת קשר של ניידות אחרות ברקע (כל ~38 שניות תרגול פעיל בזירה)
   const stage0 = st?.stage;
   const cfg0 = st?.config;
@@ -558,7 +600,7 @@ export function Play() {
 
   const sceneArea =
     stage === 'scene' || stage === 'ended' ? (
-      <SceneView sc={sc} st={st} selected={selected} onSelect={(id) => { setSelected(id); setTab('actions'); }} animate={animate} lightsAnim={settings.lightsAnim && !reducedMotion} showLabels={settings.showHotspotLabels} chatter={chatter} />
+      <SceneView sc={sc} st={st} selected={selected} onSelect={(id) => { setSelected(id); setTab('actions'); }} animate={animate} lightsAnim={settings.lightsAnim && !reducedMotion} showLabels={settings.showHotspotLabels} chatter={chatter} nudgeId={nudge?.hotspot} />
     ) : (
       <Transition
         kind={sc.transition.kind}
@@ -630,6 +672,25 @@ export function Play() {
           <div style={{ position: 'relative' }}>
             {sceneArea}
             {stage === 'scene' && !paused && <FirstSceneGuide />}
+            {nudge && stage === 'scene' && !paused && (
+              <div className={`idle-nudge lv${nudge.level}`} role="status" data-testid="nudge">
+                <button
+                  type="button"
+                  className="idle-nudge-body"
+                  onClick={() => {
+                    if (nudge.hotspot) {
+                      setSelected(nudge.hotspot);
+                      setTab('actions');
+                    }
+                    setNudge(null);
+                  }}
+                >
+                  <span aria-hidden="true">🤔</span>
+                  <span>{settings.officerVoice === 'f' ? feminizeFeedback(nudge.text) : nudge.text}</span>
+                </button>
+                <button type="button" className="idle-nudge-x" aria-label="סגירת הרמז" onClick={() => setNudge(null)}>×</button>
+              </div>
+            )}
             {paused && (
               <div className="scene-overlay" role="dialog" aria-label="התרגול מושהה">
                 <div className="stack">

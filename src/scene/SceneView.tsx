@@ -59,9 +59,11 @@ interface Props {
   showLabels: boolean;
   /** שורת קשר של ניידת אחרת (רקע) */
   chatter?: string;
+  /** נקודה שהרמז האוטומטי מצביע עליה */
+  nudgeId?: string;
 }
 
-export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, showLabels, chatter }: Props) {
+export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, showLabels, chatter, nudgeId }: Props) {
   const [imgFailed, setImgFailed] = useState(false);
   const camRef = useRef<HTMLDivElement>(null);
   const [pixiOn, setPixiOn] = useState(false);
@@ -172,7 +174,6 @@ export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, sho
             data-mood={mood}
             data-testid={`char-${c.id}`}
           >
-            {speakers.has(c.id) && <span className="talk" aria-hidden="true">…</span>}
             {/* מפתח לפי מצב: שינוי מצב רוח מפעיל תגובה קצרה של הדמות */}
             <div className="mood-wrap" key={mood}>
               {c.sprite && !broken[c.id] ? (
@@ -225,7 +226,7 @@ export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, sho
         <button
           key={h.id}
           type="button"
-          className="marker"
+          className={`marker ${nudgeId === h.id ? 'ping' : ''}`}
           style={{ left: `${h.x}%`, top: `${h.y}%` }}
           aria-pressed={selected === h.id}
           aria-label={`${i + 1}. ${h.label}`}
@@ -236,6 +237,20 @@ export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, sho
           {showLabels && <span className="lbl">{h.label.split(' – ')[0]}</span>}
         </button>
       ))}
+      {/* בועת דיבור מעל הסמנים – כדי שמספר הנקודה לא יסתיר אותה */}
+      {chars
+        .filter((c) => speakers.has(c.id))
+        .map((c) => {
+          const head = c.y - 29.8 * (c.look.height ?? 1) * (c.scale ?? 1);
+          const spot = hotspots.find((h) => h.character === c.id || (Math.abs(h.x - c.x) < 6 && h.y < head + 10 && h.y > head - 10));
+          const top = spot ? `calc(${Math.min(spot.y, head)}% - 18px)` : `${head}%`;
+          return (
+            <span key={c.id} className="talk" style={{ left: `${c.x}%`, top }} aria-hidden="true" data-testid={`talk-${c.id}`}>
+              <b>{c.name.split(' ')[0]}</b>
+              <i /><i /><i />
+            </span>
+          );
+        })}
       </div>
 
       <div className={`radio-led ${radioIn ? 'rx' : ''}`} data-testid="radio-led" aria-hidden="true">
@@ -251,6 +266,12 @@ export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, sho
       {event && (
         <div className="event-banner" role="status" data-testid="event-banner">
           {event.id.startsWith('rp-') ? '📻 קריאה בקשר' : '⚠ התפתחות בזירה'}
+        </div>
+      )}
+
+      {st.cam?.on && (
+        <div className="scene-rec" aria-hidden="true" data-testid="scene-rec">
+          <i /> REC
         </div>
       )}
 

@@ -146,8 +146,12 @@ export function withProcedure(sc: Scenario): Scenario {
   if (filmers.length) {
     const f0 = filmers[0];
     const anyFilmer = filmers.length === 1 ? f0.when : { any: filmers.map((c) => c.when ?? { always: true as const }) };
+    // מקום פנוי לסמן (בטלפון סמנים קרובים מסתירים זה את זה): מעל הצופה, ואם תפוס – לצדדים
+    const far = (x: number, y: number) => hotspots.every((h) => Math.hypot((h.x - x) * 3.75, (h.y - y) * 2.11) >= 34);
+    const cands: [number, number][] = [[f0.x, f0.y - 40], [f0.x, f0.y - 30], [f0.x - 6, f0.y - 36], [f0.x + 6, f0.y - 36], [f0.x - 10, f0.y - 28], [f0.x + 10, f0.y - 28], [f0.x, f0.y - 50]];
+    const [fx, fy] = cands.map(([x, y]): [number, number] => [Math.min(95, Math.max(5, x)), Math.max(8, y)]).find(([x, y]) => far(x, y)) ?? [f0.x, Math.max(8, f0.y - 40)];
     hotspots.push({
-      id: 'h-filmers', label: 'צופים שמצלמים', kind: 'area', x: f0.x, y: Math.max(8, f0.y - 40),
+      id: 'h-filmers', label: 'צופים שמצלמים', kind: 'area', x: fx, y: fy,
       description: 'עוברים ושבים עומדים ומצלמים את האירוע בטלפון.',
       ...(anyFilmer ? { when: anyFilmer } : {}),
       choices: [

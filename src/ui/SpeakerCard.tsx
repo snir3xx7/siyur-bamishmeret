@@ -1,8 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { audio } from '../audio/audio';
 import { moodOf } from '../engine/game';
 import type { GameState, Scenario } from '../engine/types';
 import { moodLabel, spriteMood } from '../scene/SceneView';
+import FACES from '../config/faces.json';
+
+const FACE_PX = 72;
+/** מיקום התמונה כך שהפנים (שזוהו מראש ב־scripts/ai-art/detect-faces.py) ימלאו את העיגול */
+function faceStyle(file: string, px = FACE_PX): CSSProperties {
+  const f = (FACES as Record<string, number[]>)[file];
+  if (!f) return { left: '50%', top: '2%', width: '260%', transform: 'translateX(-50%)' };
+  const [cx, cy, s, aspect] = f;
+  const H = px / (s * 2.3);
+  const W = H * aspect;
+  return { height: `${H}px`, width: `${W}px`, left: `${px / 2 - cx * W}px`, top: `${px / 2 - cy * H}px` };
+}
 
 const asset = (p: string) => `${import.meta.env.BASE_URL}${p}`;
 
@@ -40,10 +52,11 @@ export function SpeakerCard({ sc, st }: { sc: Scenario; st: GameState }) {
   const c = id ? sc.characters.find((x) => x.id === id) : undefined;
   if (!c?.sprite) return null;
   const mood = moodOf(sc, st, c.id);
+  const file = `${c.sprite.split('/').pop()}-${spriteMood(mood, c.spriteMoods)}`;
   return (
     <div ref={ref} className={`speaker-card ${live ? 'live' : ''}`} data-mood={mood} data-testid="speaker-card" aria-hidden="true">
       <div className="sc-face">
-        <img key={`${c.id}-${mood}`} src={asset(`${c.sprite}-${spriteMood(mood, c.spriteMoods)}.webp`)} alt="" />
+        <img key={file} src={asset(`${c.sprite}-${spriteMood(mood, c.spriteMoods)}.webp`)} alt="" style={faceStyle(file)} />
       </div>
       <div className="sc-meta">
         <b>{c.name}</b>
