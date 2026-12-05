@@ -970,3 +970,12 @@ details.chain-more > summary { color: var(--muted); font-weight: 500; }
 @media (max-width: 600px) {
   .radio-feed { max-width: 62%; font-size: .68em; padding: 2px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; bottom: 30px; }
 }
+
+/* תלת־ממד (2.5D): הקנבס מצייר את הרקע לפי עומק; הדמויות, החפצים והסמנים זזים יחד איתו */
+.scene .bg-depth { display: block; }
+.scene.depth-on .bg:not(.bg-depth) { opacity: 0 !important; }
+.scene.depth-on .cam :is(.actor, .marker, .talk, .lights-reflect) { translate: calc(var(--dx, 0px) * var(--z, 0)) calc(var(--dy, 0px) * var(--z, 0)); }
+.scene.depth-on.anim-ok .cam, .scene.depth-on .cam { scale: 1.075; }
+.scene.depth-on .cam.focused { transform: scale(1.06); }
+@media (prefers-reduced-motion: no-preference) { .scene .bg-depth { animation: depthIn .6s ease both; } }
+@keyframes depthIn { from { opacity: 0; } }

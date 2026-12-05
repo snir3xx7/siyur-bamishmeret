@@ -124,6 +124,9 @@ export function SettingsDialog() {
             <label className="radio-row">
               <input type="checkbox" checked={!s.noNudges} onChange={(e) => set({ noNudges: !e.target.checked })} /> רמז עדין כשמתעכבים בזירה („מה לגבי…?”)
             </label>
+            <label className="radio-row">
+              <input type="checkbox" checked={!s.no3d} onChange={(e) => set({ no3d: !e.target.checked })} /> זירה בתלת־ממד (עומק ותזוזת מצלמה; בטלפון – לפי הטיה)
+            </label>
           </div>
         </fieldset>
         <div className="btn-row">

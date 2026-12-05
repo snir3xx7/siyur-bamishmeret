@@ -600,7 +600,7 @@ export function Play() {
 
   const sceneArea =
     stage === 'scene' || stage === 'ended' ? (
-      <SceneView sc={sc} st={st} selected={selected} onSelect={(id) => { setSelected(id); setTab('actions'); }} animate={animate} lightsAnim={settings.lightsAnim && !reducedMotion} showLabels={settings.showHotspotLabels} chatter={chatter} nudgeId={nudge?.hotspot} />
+      <SceneView sc={sc} st={st} selected={selected} onSelect={(id) => { setSelected(id); setTab('actions'); }} animate={animate} lightsAnim={settings.lightsAnim && !reducedMotion} showLabels={settings.showHotspotLabels} chatter={chatter} nudgeId={nudge?.hotspot} depth3d={!settings.no3d} />
     ) : (
       <Transition
         kind={sc.transition.kind}

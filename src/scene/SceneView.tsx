@@ -5,6 +5,7 @@ import { lightsOf, moodOf, visibleHotspots } from '../engine/game';
 import type { GameState, LightsMode, Mood, Scenario, SceneDef, ScenePropDef, Shift } from '../engine/types';
 import { Car, Patrol, Person, Prop } from './Figures';
 import { loopFor } from '../config/loops';
+import { askTilt, DepthCanvas, useDepthSampler } from './DepthView';
 
 const MOOD_TEXT: Record<Mood, [string, string]> = {
   calm: ['נראה רגוע', 'נראית רגועה'],
@@ -61,13 +62,17 @@ interface Props {
   chatter?: string;
   /** נקודה שהרמז האוטומטי מצביע עליה */
   nudgeId?: string;
+  /** אפקט עומק (2.5D) */
+  depth3d?: boolean;
 }
 
-export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, showLabels, chatter, nudgeId }: Props) {
+export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, showLabels, chatter, nudgeId, depth3d = true }: Props) {
   const [imgFailed, setImgFailed] = useState(false);
   const camRef = useRef<HTMLDivElement>(null);
   const [pixiOn, setPixiOn] = useState(false);
   const [loopOn, setLoopOn] = useState(false);
+  const [depthOn, setDepthOn] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   // איורים שלא נטענו – נופלים לציור הווקטורי
   const [broken, setBroken] = useState<Record<string, boolean>>({});
@@ -77,6 +82,10 @@ export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, sho
   const lights = lightsOf(sc, st);
   const saveData = typeof navigator !== 'undefined' && (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
   const loop = animate && !saveData ? loopFor(scene.background, bgVariant(scene, shift)) : undefined;
+  const depthUrl = depth3d && pixiWanted(animate) && !saveData && !imgFailed && scene.painted ? asset(`${scene.background.replace(/^img\//, 'img/depth/')}-${bgVariant(scene, shift)}.webp`) : undefined;
+  const depthAt = useDepthSampler(depthUrl);
+  /** עומק יחסי בנקודה (‎--z לתזוזה יחד עם הרקע) */
+  const zAt = (x: number, y: number) => (depthAt ? { ['--z' as string]: depthAt(x, Math.min(99, y)).toFixed(3) } : {});
   const ctx = { sc, st };
   const hotspots = visibleHotspots(sc, st);
   const props = (scene.props ?? []).filter((p) => evalCond(ctx, p.when));
@@ -90,9 +99,10 @@ export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, sho
 
   return (
     <div
-      className={`scene ${animate ? 'anim-ok' : ''} ${scene.painted ? 'painted' : ''} light-${shift} ${usePixi && pixiOn ? 'pixi-on' : ''} ${loopOn ? 'loop-on' : ''}`}
+      className={`scene ${depthOn ? 'depth-on' : ''} ${animate ? 'anim-ok' : ''} ${scene.painted ? 'painted' : ''} light-${shift} ${usePixi && pixiOn ? 'pixi-on' : ''} ${loopOn ? 'loop-on' : ''}`}
       role="group"
       aria-label={`זירת האירוע: ${sc.location.name}`}
+      onPointerDown={depthOn ? askTilt : undefined}
     >
       {/* „מצלמה”: התקרבות עדינה לנקודה שנבחרה (רק כשתנועה מותרת) */}
       <div
@@ -107,6 +117,7 @@ export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, sho
           {/* הזירה „חיה”: לולאת וידאו מעל התמונה (נכנסת בהדרגה רק כשהיא כבר מתנגנת) */}
           {loop && (
             <video
+              ref={videoRef}
               className={`bg bg-loop ${loopOn ? 'on' : ''}`}
               src={asset(loop)}
               autoPlay
@@ -118,6 +129,9 @@ export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, sho
               onPlaying={() => setLoopOn(true)}
               onError={() => setLoopOn(false)}
             />
+          )}
+          {depthUrl && depthAt && (
+            <DepthCanvas img={bgUrl(scene.background, shift, scene)} depth={depthUrl} video={videoRef} videoOn={loopOn} camRef={camRef} onActive={setDepthOn} />
           )}
         </>
       ) : (
@@ -133,7 +147,7 @@ export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, sho
       {lights !== 'off' && scene.reflect && (
         <div
           className={`lights-reflect ${lights} ${lightsAnim && lights === 'reflect' ? 'anim' : ''}`}
-          style={{ left: `${scene.reflect.x}%`, top: `${scene.reflect.y}%`, width: `${scene.reflect.w}%`, height: `${scene.reflect.h}%` }}
+          style={{ left: `${scene.reflect.x}%`, top: `${scene.reflect.y}%`, width: `${scene.reflect.w}%`, height: `${scene.reflect.h}%`, ...zAt(scene.reflect.x + scene.reflect.w / 2, scene.reflect.y + scene.reflect.h / 2) }}
         >
           <div className="r" />
           <div className="b" />
@@ -147,12 +161,12 @@ export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, sho
           const w = (p.kind.startsWith('car') ? 24 : p.kind.includes('glow') ? 14 : p.kind === 'sign' ? 0 : p.kind === 'bag' ? 7 : p.kind === 'tape' ? 30 : 4) * (p.scale ?? 1);
           if (p.kind === 'sign')
             return (
-              <div key={p.id} className="actor sign-wrap" style={{ left: `${p.x}%`, top: `${p.y}%`, fontSize: `${(p.scale ?? 1) * 1.05}cqw` }} aria-hidden="true">
+              <div key={p.id} className="actor sign-wrap" style={{ left: `${p.x}%`, top: `${p.y}%`, fontSize: `${(p.scale ?? 1) * 1.05}cqw`, ...zAt(p.x, p.y + 4) }} aria-hidden="true">
                 <Sign text={p.text ?? ''} kind={p.sign ?? 'street'} />
               </div>
             );
           return (
-            <div key={p.id} className={`actor ${painted ? 'painted-prop' : ''}`} style={{ left: `${p.x}%`, top: `${p.y}%`, width: `${w}%`, transform: `translate(-50%, -100%) ${p.flip ? 'scaleX(-1)' : ''}` }}>
+            <div key={p.id} className={`actor ${painted ? 'painted-prop' : ''}`} style={{ left: `${p.x}%`, top: `${p.y}%`, width: `${w}%`, transform: `translate(-50%, -100%) ${p.flip ? 'scaleX(-1)' : ''}`, ...zAt(p.x, p.y - 1) }}>
               {painted ? (
                 <img src={asset(`img/props/${p.kind}.webp`)} alt="" onError={() => markBroken(p.kind)} />
               ) : p.kind === 'car-red' ? <Car color="#b3262e" dent="side" /> : p.kind === 'car-silver' ? <Car color="#b8bec6" dent="front" /> : <Prop kind={p.kind} />}
@@ -169,8 +183,8 @@ export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, sho
             className={`actor person ${speakers.has(c.id) ? 'speaking' : ''} ${c.sprite && !broken[c.id] ? 'has-sprite' : ''}`}
             // איור: גובה קבוע (כמו הדמות הווקטורית ‎8.2% רוחב × יחס 225/110 × 16/9 ≈ 29.8% גובה)
             style={c.sprite && !broken[c.id]
-              ? { left: `${c.x}%`, top: `${c.y}%`, height: `${29.8 * h}%` }
-              : { left: `${c.x}%`, top: `${c.y}%`, width: `${8.2 * h}%` }}
+              ? { left: `${c.x}%`, top: `${c.y}%`, height: `${29.8 * h}%`, ...zAt(c.x, c.y - 1) }
+              : { left: `${c.x}%`, top: `${c.y}%`, width: `${8.2 * h}%`, ...zAt(c.x, c.y - 1) }}
             data-mood={mood}
             data-testid={`char-${c.id}`}
           >
@@ -199,7 +213,7 @@ export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, sho
       )}
 
       {patrol && (
-        <div className={`actor ${scene.painted && !broken.patrol ? 'painted-prop' : ''}`} style={{ left: `${patrol.x}%`, top: `${patrol.y}%`, width: `${25 * (patrol.scale ?? 1)}%`, transform: `translate(-50%, -100%) ${patrol.flip ? 'scaleX(-1)' : ''}` }}>
+        <div className={`actor ${scene.painted && !broken.patrol ? 'painted-prop' : ''}`} style={{ left: `${patrol.x}%`, top: `${patrol.y}%`, width: `${25 * (patrol.scale ?? 1)}%`, transform: `translate(-50%, -100%) ${patrol.flip ? 'scaleX(-1)' : ''}`, ...zAt(patrol.x, patrol.y - 1) }}>
           {scene.painted && !broken.patrol ? (
             <>
               <img src={asset('img/props/patrol.webp')} alt="" onError={() => markBroken('patrol')} />
@@ -222,12 +236,14 @@ export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, sho
         </div>
       )}
 
-      {hotspots.map((h, i) => (
+      {hotspots.map((h, i) => {
+        const owner = chars.find((c) => c.id === h.character) ?? chars.find((c) => h.kind === 'character' && Math.abs(c.x - h.x) < 6);
+        return (
         <button
           key={h.id}
           type="button"
           className={`marker ${nudgeId === h.id ? 'ping' : ''}`}
-          style={{ left: `${h.x}%`, top: `${h.y}%` }}
+          style={{ left: `${h.x}%`, top: `${h.y}%`, ...(owner ? zAt(owner.x, owner.y - 1) : zAt(h.x, h.y)) }}
           aria-pressed={selected === h.id}
           aria-label={`${i + 1}. ${h.label}`}
           tabIndex={-1}
@@ -236,7 +252,8 @@ export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, sho
           {i + 1}
           {showLabels && <span className="lbl">{h.label.split(' – ')[0]}</span>}
         </button>
-      ))}
+        );
+      })}
       {/* בועת דיבור מעל הסמנים – כדי שמספר הנקודה לא יסתיר אותה */}
       {chars
         .filter((c) => speakers.has(c.id))
@@ -245,7 +262,7 @@ export function SceneView({ sc, st, selected, onSelect, animate, lightsAnim, sho
           const spot = hotspots.find((h) => h.character === c.id || (Math.abs(h.x - c.x) < 6 && h.y < head + 10 && h.y > head - 10));
           const top = spot ? `calc(${Math.min(spot.y, head)}% - 18px)` : `${head}%`;
           return (
-            <span key={c.id} className="talk" style={{ left: `${c.x}%`, top }} aria-hidden="true" data-testid={`talk-${c.id}`}>
+            <span key={c.id} className="talk" style={{ left: `${c.x}%`, top, ...zAt(c.x, c.y - 1) }} aria-hidden="true" data-testid={`talk-${c.id}`}>
               <b>{c.name.split(' ')[0]}</b>
               <i /><i /><i />
             </span>

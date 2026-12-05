@@ -16,7 +16,12 @@ const cacheName = (sc: Scenario) => `siyur-scn-${sc.id}-v${sc.version}`;
 export function scenarioAssets(sc: Scenario): string[] {
   const urls = new Set<string>([`scenarios/${sc.id}.json`, 'scenarios/index.json']);
   sc.media.images.forEach((i) => urls.add(i));
-  (['day', 'night'] as const).forEach((v) => { const l = loopFor(sc.scene.background, v); if (l) urls.add(l); });
+  (['day', 'night'] as const).forEach((v) => {
+    const l = loopFor(sc.scene.background, v);
+    if (l) urls.add(l);
+    // מפת עומק לתלת־ממד (‎~4KB)
+    urls.add(`${sc.scene.background.replace(/^img\//, 'img/depth/')}-${v}.webp`);
+  });
   sc.media.audio.forEach((a) => urls.add(a));
   Object.values(sc.media.voice).forEach((v) => urls.add(v));
   Object.values(sc.media.voiceLines ?? {}).forEach((v) => urls.add(v));

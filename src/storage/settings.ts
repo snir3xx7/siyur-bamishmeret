@@ -15,6 +15,8 @@ export interface Settings {
   showHotspotLabels: boolean;
   /** בלי רמז אוטומטי כשמתעכבים בזירה */
   noNudges?: boolean;
+  /** בלי אפקט העומק (תלת־ממד) בזירה */
+  no3d?: boolean;
   /** תחנה ואות קריאה (ברירת מחדל: שמות בדויים) */
   station: RadioSettings;
   /** הקול של השוטר בזירה (השחקן): גבר או אישה */
